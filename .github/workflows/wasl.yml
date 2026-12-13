@@ -1,0 +1,149 @@
+name: Wasl build
+
+on:
+  push:
+    branches:
+      - wasl
+  workflow_dispatch:
+
+permissions:
+  contents: write # publish the wasl-dev pre-release and the ci-logs branch
+
+concurrency:
+  group: wasl-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: '30.0.16248370'
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+      with:
+        submodules: 'recursive'
+        fetch-depth: '0'
+        persist-credentials: false
+
+    - name: Setup Android SDK
+      id: sdk
+      uses: android-actions/setup-android@v4
+      with:
+        log-accepted-android-sdk-licenses: false
+        cmdline-tools-version: '14742923'
+        packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+
+    - name: Install NDK
+      id: ndk
+      run: |
+        echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+          --channel=0 \
+          --install "ndk;$NDK_VERSION"
+        echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> $GITHUB_ENV
+
+    - name: Restore cached libhevtun
+      id: cache-libhevtun-restore
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ github.workspace }}/libs
+        key: libhevtun-${{ runner.os }}-${{ env.NDK_HOME }}-${{ hashFiles('.git/modules/hev-socks5-tunnel/HEAD') }}-${{ hashFiles('compile-hevtun.sh') }}
+
+    - name: Build libhevtun
+      id: hev
+      if: steps.cache-libhevtun-restore.outputs.cache-hit != 'true'
+      run: bash compile-hevtun.sh
+
+    - name: Save libhevtun
+      if: steps.cache-libhevtun-restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ github.workspace }}/libs
+        key: libhevtun-${{ runner.os }}-${{ env.NDK_HOME }}-${{ hashFiles('.git/modules/hev-socks5-tunnel/HEAD') }}-${{ hashFiles('compile-hevtun.sh') }}
+
+    - name: Copy libhevtun
+      run: cp -r ${{ github.workspace }}/libs ${{ github.workspace }}/V2rayNG/app
+
+    - name: Fetch AndroidLibXrayLite tag
+      id: aartag
+      run: |
+        pushd AndroidLibXrayLite
+        CURRENT_TAG=$(git describe --tags --exact-match)
+        echo "CURRENT_TAG=$CURRENT_TAG" >> $GITHUB_ENV
+        popd
+
+    - name: Download libv2ray
+      id: aar
+      uses: robinraju/release-downloader@v1.13
+      with:
+        repository: '2dust/AndroidLibXrayLite'
+        tag: ${{ env.CURRENT_TAG }}
+        fileName: 'libv2ray.aar'
+        out-file-path: V2rayNG/app/libs/
+
+    - name: Setup Java
+      uses: actions/setup-java@v6
+      with:
+        distribution: 'temurin'
+        java-version: '21'
+        cache: 'gradle'
+
+    - name: Build APK
+      id: build
+      env:
+        KS_B64: ${{ secrets.WASL_KEYSTORE_BASE64 }}
+        KS_PASS: ${{ secrets.WASL_KEYSTORE_PASSWORD }}
+        KS_ALIAS: ${{ secrets.WASL_KEY_ALIAS }}
+        KS_KEY_PASS: ${{ secrets.WASL_KEY_PASSWORD }}
+      run: |
+        set -o pipefail
+        cd V2rayNG
+        echo "sdk.dir=${ANDROID_HOME}" > local.properties
+        chmod 755 gradlew
+        if [ -n "$KS_B64" ]; then
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          export WASL_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
+          export WASL_KEYSTORE_PASSWORD="$KS_PASS"
+          export WASL_KEY_ALIAS="$KS_ALIAS"
+          export WASL_KEY_PASSWORD="$KS_KEY_PASS"
+          echo "Signing with the private release key"
+        else
+          echo "Signing with the committed dev key"
+        fi
+        ./gradlew licensePlaystoreReleaseReport assemblePlaystoreRelease \
+          -PNDK_VERSION="$NDK_VERSION" --no-daemon --console=plain 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+
+    - name: Publish dev pre-release
+      id: release
+      if: success()
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        mkdir -p out
+        find V2rayNG/app/build/outputs/apk -name '*.apk' \( -name '*arm64-v8a*' -o -name '*armeabi-v7a*' -o -name '*universal*' \) -exec cp {} out/ \;
+        ls -la out
+        gh release delete wasl-dev --cleanup-tag --yes --repo "${{ github.repository }}" || true
+        gh release create wasl-dev out/*.apk --repo "${{ github.repository }}" \
+          --prerelease --target "${{ github.sha }}" \
+          --title "Wasl dev build ${{ github.run_number }}" \
+          --notes "Test build from commit ${{ github.sha }}. Most phones: use the arm64-v8a APK. Older phones: armeabi-v7a. Not sure: universal."
+
+    - name: Publish build log
+      if: always()
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set +e
+        mkdir -p "$RUNNER_TEMP/cilog" && cd "$RUNNER_TEMP/cilog"
+        git init -q -b ci-logs
+        {
+          echo "run=${{ github.run_number }} sha=${{ github.sha }}"
+          echo "sdk=${{ steps.sdk.outcome }} ndk=${{ steps.ndk.outcome }} hev=${{ steps.hev.outcome }} aartag=${{ steps.aartag.outcome }} aar=${{ steps.aar.outcome }} build=${{ steps.build.outcome }} release=${{ steps.release.outcome }}"
+        } > status.txt
+        cp "$GITHUB_WORKSPACE/build.log" . 2>/dev/null || echo "no build log" > build.log
+        grep -nE '^e: |^w: .*(deprecated|unused)|error:|FAILURE|What went wrong|> Task .*FAILED' build.log | head -400 > errors.txt
+        git add -A
+        git -c user.name="wasl-ci" -c user.email="wasl-ci@users.noreply.github.com" \
+          commit -qm "run ${{ github.run_number }}: build=${{ steps.build.outcome }}"
+        git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ci-logs

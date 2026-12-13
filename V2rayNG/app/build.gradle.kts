@@ -20,11 +20,13 @@ android {
     ndkVersion = providers.gradleProperty("NDK_VERSION").getOrElse("30.0.16248370")
 
     defaultConfig {
-        applicationId = "com.v2ray.ang"
+        applicationId = "com.karam360.wasl"
         minSdk = 24
         targetSdk = 37
-        versionCode = 766
-        versionName = "2.4.6"
+        // CI passes the run number so every build installs over the previous one.
+        val ciBuildNumber = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toIntOrNull() ?: 1
+        versionCode = ciBuildNumber
+        versionName = "1.0.$ciBuildNumber"
 
         val abiFilterList = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')
         splits {
@@ -48,8 +50,29 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        // Release key comes from the environment when set (WASL_KEYSTORE_FILE etc.);
+        // otherwise the committed dev key keeps test builds updatable in place.
+        // Replace it with a private key before giving the app to customers.
+        create("wasl") {
+            val ksFile = providers.environmentVariable("WASL_KEYSTORE_FILE").orNull
+            if (ksFile != null) {
+                storeFile = file(ksFile)
+                storePassword = providers.environmentVariable("WASL_KEYSTORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("WASL_KEY_ALIAS").orNull
+                keyPassword = providers.environmentVariable("WASL_KEY_PASSWORD").orNull
+            } else {
+                storeFile = file("wasl-dev.keystore")
+                storePassword = "wasl-dev-key"
+                keyAlias = "wasl-dev"
+                keyPassword = "wasl-dev-key"
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("wasl")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -147,15 +170,15 @@ androidComponents {
             val abi = output.filters.firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }
                 ?.identifier ?: "universal"
             output.outputFileName.set(output.versionName.map { versionName ->
-                "v2rayNG_${versionName}${distributionSuffix}_${abi}.apk"
+                "Wasl_${versionName}${distributionSuffix}_${abi}.apk"
             })
 
             val abiVersionCode = abiVersionCodes[abi] ?: return@forEach
             val baseVersionCode = output.versionCode.get()
             // Preserve the published version-code ranges for in-place updates.
             output.versionCode.set(
-                if (isFdroid) 5_000_000 + 100 * baseVersionCode + abiVersionCode
-                else 4_000_000 + baseVersionCode
+                if (isFdroid) 100 * baseVersionCode + abiVersionCode
+                else baseVersionCode
             )
         }
     }
