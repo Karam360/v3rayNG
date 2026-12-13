@@ -19,32 +19,17 @@ import com.v2ray.ang.extension.toast
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.ui.mobile.AboutActivity
-import com.v2ray.ang.ui.mobile.BackupActivity
-import com.v2ray.ang.ui.mobile.CheckUpdateActivity
 import com.v2ray.ang.ui.mobile.LogcatActivity
 import com.v2ray.ang.ui.mobile.PerAppProxyActivity
 import com.v2ray.ang.ui.mobile.RoutingSettingActivity
 import com.v2ray.ang.ui.mobile.SettingsActivity
 import com.v2ray.ang.ui.mobile.SubSettingActivity
-import com.v2ray.ang.ui.mobile.UserAssetActivity
 import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
-import com.v2ray.ang.ui.mobile.main.component.MainScreen
+import com.v2ray.ang.ui.mobile.main.component.HomeScreen
 import com.v2ray.ang.ui.mobile.server.ProfileEditorResult
-import com.v2ray.ang.ui.mobile.server.ServerCustomConfigActivity
-import com.v2ray.ang.ui.mobile.server.ServerGroupActivity
-import com.v2ray.ang.ui.mobile.server.ServerHttpActivity
-import com.v2ray.ang.ui.mobile.server.ServerHysteria2Activity
-import com.v2ray.ang.ui.mobile.server.ServerMasqueActivity
-import com.v2ray.ang.ui.mobile.server.ServerProxyChainActivity
-import com.v2ray.ang.ui.mobile.server.ServerShadowsocksActivity
-import com.v2ray.ang.ui.mobile.server.ServerSocksActivity
-import com.v2ray.ang.ui.mobile.server.ServerTrojanActivity
 import com.v2ray.ang.ui.mobile.server.ServerVlessActivity
-import com.v2ray.ang.ui.mobile.server.ServerVmessActivity
-import com.v2ray.ang.ui.mobile.server.ServerWireguardActivity
 import com.v2ray.ang.util.LogUtil
-import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.MainViewModel
 
 open class MainActivity : HelperBaseComponentActivity() {
@@ -118,7 +103,7 @@ open class MainActivity : HelperBaseComponentActivity() {
         onAction: (MainAction) -> Unit,
         onNavigate: (MainDestination) -> Unit
     ) {
-        MainScreen(mainViewModel, onAction, onNavigate)
+        HomeScreen(mainViewModel, onAction, onNavigate)
     }
 
     private fun handleMainAction(action: MainAction) {
@@ -146,19 +131,9 @@ open class MainActivity : HelperBaseComponentActivity() {
             MainDestination.Subscriptions -> Intent(this, SubSettingActivity::class.java)
             MainDestination.PerAppProxy -> Intent(this, PerAppProxyActivity::class.java)
             MainDestination.Routing -> Intent(this, RoutingSettingActivity::class.java)
-            MainDestination.UserAssets -> Intent(this, UserAssetActivity::class.java)
             MainDestination.Settings -> Intent(this, SettingsActivity::class.java)
             MainDestination.Logcat -> Intent(this, LogcatActivity::class.java)
-            MainDestination.CheckUpdate -> Intent(this, CheckUpdateActivity::class.java)
-            MainDestination.BackupRestore -> Intent(this, BackupActivity::class.java)
             MainDestination.About -> Intent(this, AboutActivity::class.java)
-            MainDestination.Promotion -> {
-                Utils.openUri(
-                    this,
-                    "${Utils.decode(AppConfig.APP_PROMOTION_URL)}?t=${System.currentTimeMillis()}"
-                )
-                return
-            }
         }
         settingsActivityLauncher.launch(intent)
     }
@@ -199,22 +174,11 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun importManually(createConfigType: Int) {
-        val intent = when (createConfigType) {
-            EConfigType.POLICYGROUP.value -> Intent(this, ServerGroupActivity::class.java)
-            EConfigType.PROXYCHAIN.value -> Intent(this, ServerProxyChainActivity::class.java)
-            EConfigType.VMESS.value -> Intent(this, ServerVmessActivity::class.java)
-            EConfigType.VLESS.value -> Intent(this, ServerVlessActivity::class.java)
-            EConfigType.SHADOWSOCKS.value -> Intent(this, ServerShadowsocksActivity::class.java)
-            EConfigType.SOCKS.value -> Intent(this, ServerSocksActivity::class.java)
-            EConfigType.HTTP.value -> Intent(this, ServerHttpActivity::class.java)
-            EConfigType.TROJAN.value -> Intent(this, ServerTrojanActivity::class.java)
-            EConfigType.WIREGUARD.value -> Intent(this, ServerWireguardActivity::class.java)
-            EConfigType.HYSTERIA2.value -> Intent(this, ServerHysteria2Activity::class.java)
-            EConfigType.MASQUE.value -> Intent(this, ServerMasqueActivity::class.java)
-            else -> Intent(this, ServerHttpActivity::class.java).apply {
-                putExtra("createConfigType", createConfigType)
-            }
-        }.apply {
+        if (createConfigType != EConfigType.VLESS.value) {
+            toast(R.string.toast_only_vless)
+            return
+        }
+        val intent = Intent(this, ServerVlessActivity::class.java).apply {
             putExtra("subscriptionId", mainViewModel.uiState.value.selectedGroupId)
         }
         profileEditorLauncher.launch(intent)
@@ -242,22 +206,11 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun editServer(guid: String, profile: ProfileItem) {
-        val activityClass = when (profile.configType) {
-            EConfigType.CUSTOM, EConfigType.CUSTOM_OUTBOUND -> ServerCustomConfigActivity::class.java
-            EConfigType.POLICYGROUP -> ServerGroupActivity::class.java
-            EConfigType.PROXYCHAIN -> ServerProxyChainActivity::class.java
-            EConfigType.VMESS -> ServerVmessActivity::class.java
-            EConfigType.VLESS -> ServerVlessActivity::class.java
-            EConfigType.SHADOWSOCKS -> ServerShadowsocksActivity::class.java
-            EConfigType.SOCKS -> ServerSocksActivity::class.java
-            EConfigType.HTTP -> ServerHttpActivity::class.java
-            EConfigType.TROJAN -> ServerTrojanActivity::class.java
-            EConfigType.WIREGUARD -> ServerWireguardActivity::class.java
-            EConfigType.HYSTERIA2 -> ServerHysteria2Activity::class.java
-            EConfigType.MASQUE -> ServerMasqueActivity::class.java
-            else -> ServerHttpActivity::class.java
+        if (profile.configType != EConfigType.VLESS) {
+            toast(R.string.toast_only_vless)
+            return
         }
-        val intent = Intent(this, activityClass).apply {
+        val intent = Intent(this, ServerVlessActivity::class.java).apply {
             putExtra("guid", guid)
             putExtra("isRunning", mainViewModel.uiState.value.isRunning)
             putExtra("createConfigType", profile.configType.value)

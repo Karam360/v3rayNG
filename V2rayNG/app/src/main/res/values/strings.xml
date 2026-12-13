@@ -601,4 +601,25 @@
     <string name="action_more">More</string>
     <string name="action_clear">Clear</string>
     <string name="connection_connected_tv">Connected</string>
+    <string name="title_based_on_upstream">Based on v2rayNG (GPL-3.0)</string>
+    <string name="home_state_connected">Connected</string>
+    <string name="home_state_disconnected">Tap to connect</string>
+    <string name="home_state_selected">Selected</string>
+    <string name="home_usage_title">Data used</string>
+    <string name="home_usage_since">Since %1$s</string>
+    <string name="home_usage_session">This connection: %1$s</string>
+    <string name="home_usage_reset">Reset</string>
+    <string name="home_usage_reset_confirm">Reset the data counter to zero?</string>
+    <string name="home_usage_upload">↑ Upload</string>
+    <string name="home_usage_download">↓ Download</string>
+    <string name="home_connections_title">Connections</string>
+    <string name="home_empty_title">No connections yet</string>
+    <string name="home_empty_hint">Copy a vless:// link and tap Paste, or scan its QR code.</string>
+    <string name="home_action_paste">Paste link</string>
+    <string name="home_action_scan">Scan QR</string>
+    <string name="home_acc_toggle">Connect or disconnect</string>
+    <string name="home_acc_add">Add connection</string>
+    <string name="home_acc_more">More options</string>
+    <string name="home_delay_failed">Failed</string>
+    <string name="toast_only_vless">Wasl only supports VLESS connections</string>
 </resources>

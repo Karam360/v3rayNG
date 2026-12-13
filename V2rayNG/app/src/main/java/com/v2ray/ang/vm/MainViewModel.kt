@@ -25,6 +25,7 @@ import com.v2ray.ang.dto.entities.ServerAffiliationInfo
 import com.v2ray.ang.dto.entities.ServersCache
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
+import com.v2ray.ang.dto.entities.TrafficUsage
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
@@ -53,11 +54,15 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -190,6 +195,35 @@ class MainViewModel(
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+
+    // ---------- Data usage ----------
+    // The core process writes the counters; while the home screen is visible we re-read them every
+    // 2 s. WhileSubscribed stops the loop as soon as the screen goes to the background.
+    private val usageRefresh = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val trafficUsage: StateFlow<TrafficUsage> =
+        merge(
+            flow {
+                while (true) {
+                    emit(Unit)
+                    delay(USAGE_REFRESH_MS)
+                }
+            },
+            usageRefresh,
+        )
+            .map { MmkvManager.getTrafficUsage() }
+            .flowOn(ioDispatcher)
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 1_000),
+                initialValue = TrafficUsage(0L, 0L, 0L, 0L, 0L),
+            )
+
+    fun resetTrafficUsage() {
+        viewModelScope.launch(ioDispatcher) {
+            MmkvManager.resetTrafficUsageTotals()
+            usageRefresh.tryEmit(Unit)
+        }
+    }
 
     // ---------- Keyword filtering ----------
     private var filterJob: Job? = null
@@ -1201,5 +1235,6 @@ class MainViewModel(
     private companion object {
         const val SEARCH_QUERY_KEY = "main_search_query"
         const val TEST_RESULT_FLUSH_INTERVAL_MS = 500L
+        const val USAGE_REFRESH_MS = 2_000L
     }
 }

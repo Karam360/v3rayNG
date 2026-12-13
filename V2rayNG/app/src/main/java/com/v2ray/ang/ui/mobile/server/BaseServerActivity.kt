@@ -262,14 +262,6 @@ abstract class BaseServerActivity : BaseComponentActivity() {
                 state.finalMask,
                 { state.finalMask = it }
             )
-            if (state.network == NetworkType.WS.type || state.network == NetworkType.XHTTP.type) {
-                FormDropdownField(
-                    stringResource(R.string.server_lab_browser_dialer),
-                    state.browserDialerMode,
-                    options.browserDialerOptions,
-                    { state.browserDialerMode = it }
-                )
-            }
         }
     }
 

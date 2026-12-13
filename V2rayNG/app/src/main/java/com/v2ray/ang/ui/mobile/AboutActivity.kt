@@ -1,6 +1,5 @@
 package com.v2ray.ang.ui.mobile
 
-import android.content.Intent
 import android.os.Bundle
 import android.webkit.WebView
 import androidx.activity.viewModels
@@ -29,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.v2ray.ang.R
-import com.v2ray.ang.ui.TranslatorsActivity
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
@@ -49,10 +47,7 @@ class AboutActivity : BaseComponentActivity() {
     override fun ScreenContent() {
         AboutScreen(
             viewModel = viewModel,
-            onBackClick = { finish() },
-            onTranslatorsClick = {
-                startActivity(Intent(this, TranslatorsActivity::class.java))
-            }
+            onBackClick = { finish() }
         )
     }
 }
@@ -60,8 +55,7 @@ class AboutActivity : BaseComponentActivity() {
 @Composable
 fun AboutScreen(
     viewModel: AboutViewModel,
-    onBackClick: () -> Unit,
-    onTranslatorsClick: () -> Unit
+    onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
     var showOssDialog by remember { mutableStateOf(false) }
@@ -92,24 +86,9 @@ fun AboutScreen(
                 onClick = { showOssDialog = true }
             )
             SettingsMenuItem(
-                icon = painterResource(R.drawable.ic_translate_24dp),
-                title = stringResource(R.string.title_translators),
-                onClick = onTranslatorsClick
-            )
-            SettingsMenuItem(
-                icon = painterResource(R.drawable.ic_feedback_24dp),
-                title = stringResource(R.string.title_pref_feedback),
-                onClick = { viewModel.openIssuesUrl(context) }
-            )
-            SettingsMenuItem(
-                icon = painterResource(R.drawable.ic_telegram_24dp),
-                title = stringResource(R.string.title_tg_channel),
-                onClick = { viewModel.openTelegramChannelUrl(context) }
-            )
-            SettingsMenuItem(
-                icon = painterResource(R.drawable.ic_privacy_24dp),
-                title = stringResource(R.string.title_privacy_policy),
-                onClick = { viewModel.openPrivacyPolicyUrl(context) }
+                icon = painterResource(R.drawable.ic_github_24dp),
+                title = stringResource(R.string.title_based_on_upstream),
+                onClick = { viewModel.openUpstreamUrl(context) }
             )
             VersionInfoBlock(
                 versionText = viewModel.versionText,

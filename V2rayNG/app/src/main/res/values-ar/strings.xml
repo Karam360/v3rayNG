@@ -608,4 +608,25 @@
     <string name="action_more">المزيد</string>
     <string name="action_clear">مسح</string>
     <string name="connection_connected_tv">متصل</string>
+    <string name="title_based_on_upstream">مبني على v2rayNG (رخصة GPL-3.0)</string>
+    <string name="home_state_connected">متصل</string>
+    <string name="home_state_disconnected">اضغط للاتصال</string>
+    <string name="home_state_selected">محدد</string>
+    <string name="home_usage_title">البيانات المستهلكة</string>
+    <string name="home_usage_since">منذ %1$s</string>
+    <string name="home_usage_session">هذا الاتصال: %1$s</string>
+    <string name="home_usage_reset">تصفير</string>
+    <string name="home_usage_reset_confirm">هل تريد تصفير عداد البيانات؟</string>
+    <string name="home_usage_upload">↑ رفع</string>
+    <string name="home_usage_download">↓ تنزيل</string>
+    <string name="home_connections_title">الاتصالات</string>
+    <string name="home_empty_title">لا توجد اتصالات بعد</string>
+    <string name="home_empty_hint">انسخ رابط vless:// واضغط لصق، أو امسح رمز QR الخاص به.</string>
+    <string name="home_action_paste">لصق الرابط</string>
+    <string name="home_action_scan">مسح QR</string>
+    <string name="home_acc_toggle">اتصال أو قطع الاتصال</string>
+    <string name="home_acc_add">إضافة اتصال</string>
+    <string name="home_acc_more">خيارات أخرى</string>
+    <string name="home_delay_failed">فشل</string>
+    <string name="toast_only_vless">وصل يدعم اتصالات VLESS فقط</string>
 </resources>

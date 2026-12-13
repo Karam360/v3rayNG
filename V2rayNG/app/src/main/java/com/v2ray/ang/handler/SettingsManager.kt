@@ -443,7 +443,8 @@ object SettingsManager {
      * Check if a root (system-wide) run mode is selected.
      */
     fun isRootMode(): Boolean {
-        return MmkvManager.decodeSettingsBool(AppConfig.PREF_ROOT_MODE_ENABLE, false)
+        // Root mode was removed in Wasl; kept as a constant so shared config code stays simple.
+        return false
     }
 
     /**

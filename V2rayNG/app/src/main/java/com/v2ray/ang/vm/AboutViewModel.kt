@@ -20,15 +20,7 @@ class AboutViewModel(application: Application) : BaseViewModel(application) {
         Utils.openUri(context, AppConfig.APP_URL)
     }
 
-    fun openIssuesUrl(context: Context) {
-        Utils.openUri(context, AppConfig.APP_ISSUES_URL)
-    }
-
-    fun openTelegramChannelUrl(context: Context) {
-        Utils.openUri(context, AppConfig.TG_CHANNEL_URL)
-    }
-
-    fun openPrivacyPolicyUrl(context: Context) {
-        Utils.openUri(context, AppConfig.APP_PRIVACY_POLICY)
+    fun openUpstreamUrl(context: Context) {
+        Utils.openUri(context, AppConfig.UPSTREAM_URL)
     }
 }
