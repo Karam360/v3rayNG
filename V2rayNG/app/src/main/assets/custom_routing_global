@@ -16,7 +16,12 @@
     "remarks": "Bypass local network domains",
     "outboundTag": "direct",
     "domain": [
-      "geosite:private"
+      "full:localhost",
+      "domain:local",
+      "domain:lan",
+      "domain:localdomain",
+      "domain:home.arpa",
+      "domain:internal"
     ]
   },
   {

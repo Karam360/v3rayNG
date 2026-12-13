@@ -1,9 +1,6 @@
 package com.v2ray.ang.enums
 
 enum class RoutingType(val fileName: String) {
-    WHITE("custom_routing_white"),
-    BLACK("custom_routing_black"),
-    GLOBAL("custom_routing_global"),
-    WHITE_IRAN("custom_routing_white_iran"),
-    WHITE_RUSSIA("custom_routing_white_russia")
+    // Wasl ships one preset: everything through the server, local network direct.
+    GLOBAL("custom_routing_global")
 }

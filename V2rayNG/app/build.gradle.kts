@@ -110,6 +110,9 @@ android {
     }
 
     androidResources {
+        // The Xray aar bundles ~28 MB of geoip.dat/geosite.dat. Wasl's routing only needs the
+        // small geoip-only-cn-private.dat, so the big files stay out of the APK.
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!geoip.dat:!geosite.dat"
         generateLocaleConfig = true
         localeFilters += listOf(
             "en",
