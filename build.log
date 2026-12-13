@@ -1,0 +1,102 @@
+
+Welcome to Gradle 9.9.3!
+
+Here are the highlights of this release:
+ - Performance improvements for Kotlin DSL compilation
+ - Test filtering for non-method JUnit Platform tests
+ - Wrapper settings preserved on upgrade
+ - Predefined groups in the Problems API
+
+For more details see https://docs.gradle.org/9.9.3/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Task :app:licensePlaystoreReleaseReport
+Wrote CSV report to file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/build/reports/licenses/licensePlaystoreReleaseReport.csv.
+Wrote HTML report to file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/build/reports/licenses/licensePlaystoreReleaseReport.html.
+Copied HTML report to file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/src/main/assets/open_source_licenses.html.
+Wrote JSON report to file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/build/reports/licenses/licensePlaystoreReleaseReport.json.
+Wrote Text report to file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/build/reports/licenses/licensePlaystoreReleaseReport.txt.
+
+> Task :app:preBuild UP-TO-DATE
+> Task :app:prePlaystoreReleaseBuild UP-TO-DATE
+> Task :app:mergePlaystoreReleaseJniLibFolders
+> Task :app:mergePlaystoreReleaseNativeLibs
+> Task :app:mergePlaystoreReleaseArtProfile
+> Task :app:stripPlaystoreReleaseDebugSymbols
+> Task :app:expandPlaystoreReleaseL8ArtProfileWildcards
+> Task :app:extractPlaystoreReleaseNativeSymbolTables
+> Task :app:checkPlaystoreReleaseDuplicateClasses
+> Task :app:generatePlaystoreReleaseBuildConfig
+> Task :app:extractPlaystoreReleaseSupportedLocales
+> Task :app:mapPlaystoreReleaseSourceSetPaths
+> Task :app:generatePlaystoreReleaseResources
+> Task :app:processPlaystoreReleaseNavigationResources
+> Task :app:javaPreCompilePlaystoreRelease
+> Task :app:compilePlaystoreReleaseNavigationResources
+> Task :app:checkPlaystoreReleaseAarMetadata
+> Task :app:createPlaystoreReleaseCompatibleScreenManifests
+> Task :app:generatePlaystoreReleaseLocaleConfig
+> Task :app:extractDeepLinksPlaystoreRelease
+> Task :app:packagePlaystoreReleaseResources
+> Task :app:parsePlaystoreReleaseLocalResources
+> Task :app:generatePlaystoreReleaseRFile
+> Task :app:mergePlaystoreReleaseResources
+> Task :app:processPlaystoreReleaseMainManifest
+> Task :app:mergePlaystoreReleaseNativeDebugMetadata
+> Task :app:processPlaystoreReleaseManifest
+> Task :app:processPlaystoreReleaseManifestForPackage
+> Task :app:mergePlaystoreReleaseStartupProfile
+> Task :app:generatePlaystoreReleaseAssets UP-TO-DATE
+> Task :app:desugarPlaystoreReleaseFileDependencies
+> Task :app:mergePlaystoreReleaseAssets
+> Task :app:processPlaystoreReleaseResources
+> Task :app:compilePlaystoreReleaseKotlin
+> Task :app:mergeExtDexPlaystoreRelease
+> Task :app:compressPlaystoreReleaseAssets
+> Task :app:extractPlaystoreReleaseVersionControlInfo
+> Task :app:extractProguardFiles
+> Task :app:collectPlaystoreReleaseDependencies
+> Task :app:sdkPlaystoreReleaseDependencyData
+> Task :app:optimizePlaystoreReleaseResources
+> Task :app:validateSigningPlaystoreRelease
+> Task :app:writePlaystoreReleaseAppMetadata
+> Task :app:writePlaystoreReleaseSigningConfigVersions
+
+> Task :app:compilePlaystoreReleaseKotlin
+w: file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/src/main/java/com/v2ray/ang/handler/SettingsManager.kt:519:25 'var pinSHA256: String?' is deprecated. Use pinnedCA256.
+w: file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/src/main/java/com/v2ray/ang/handler/SettingsManager.kt:522:43 'var pinSHA256: String?' is deprecated. Use pinnedCA256.
+w: file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/src/main/java/com/v2ray/ang/handler/SettingsManager.kt:523:21 'var pinSHA256: String?' is deprecated. Use pinnedCA256.
+w: file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/src/main/java/com/v2ray/ang/handler/SettingsManager.kt:541:25 'var proxyChainProfiles: String?' is deprecated. Use proxyChainProfileList.
+w: file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/src/main/java/com/v2ray/ang/handler/SettingsManager.kt:544:53 'var proxyChainProfiles: String?' is deprecated. Use proxyChainProfileList.
+w: file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/src/main/java/com/v2ray/ang/handler/SettingsManager.kt:548:21 'var proxyChainProfiles: String?' is deprecated. Use proxyChainProfileList.
+w: file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/RoutingSettingActivity.kt:304:43 Elvis operator (?:) always returns the left operand of non-nullable type 'Boolean'.
+w: file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/compose/Dialog.kt:125:31 'fun interface VisualTransformation : Any' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to OutputTransformation.
+w: file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/compose/Dialog.kt:125:54 'fun interface VisualTransformation : Any' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to OutputTransformation.
+w: file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/compose/SettingsItem.kt:163:44 'fun interface VisualTransformation : Any' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to OutputTransformation.
+w: file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/src/main/java/com/v2ray/ang/util/HttpUtil.kt:131:37 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/src/main/java/com/v2ray/ang/util/HttpUtil.kt:214:45 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/app/src/main/java/com/v2ray/ang/util/HttpUtil.kt:310:42 Elvis operator (?:) always returns the left operand of non-nullable type 'ResponseBody'.
+
+> Task :app:compilePlaystoreReleaseJavaWithJavac
+> Task :app:dexBuilderPlaystoreRelease
+> Task :app:mergePlaystoreReleaseGlobalSynthetics
+> Task :app:generatePlaystoreReleaseLintVitalReportModel
+> Task :app:mergeDexPlaystoreRelease
+> Task :app:compressPlaystoreReleaseJavaRes
+> Task :app:mergePlaystoreReleaseJavaResource
+> Task :app:l8DexDesugarLibPlaystoreRelease
+> Task :app:compilePlaystoreReleaseArtProfile
+> Task :app:lintVitalAnalyzePlaystoreRelease
+> Task :app:lintVitalReportPlaystoreRelease
+> Task :app:lintVitalPlaystoreRelease
+> Task :app:packagePlaystoreRelease
+> Task :app:createPlaystoreReleaseApkListingFileRedirect
+> Task :app:assemblePlaystoreRelease
+
+[Incubating] Problems report is available at: file:///home/runner/work/v3rayNG/v3rayNG/V2rayNG/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 4m 43s
+56 actionable tasks: 56 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html

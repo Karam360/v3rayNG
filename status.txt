@@ -1,0 +1,2 @@
+run=4 sha=418f2143254ef769cb46e6ddc8175cd87d782963
+sdk=success ndk=success hev=skipped aartag=success aar=success build=success release=success
