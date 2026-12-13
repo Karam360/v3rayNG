@@ -9,6 +9,7 @@ import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.PowerManager
 import android.system.OsConstants
 import androidx.core.content.ContextCompat
 import com.v2ray.ang.AppConfig
@@ -32,10 +33,12 @@ import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import libv2ray.CoreCallbackHandler
@@ -53,6 +56,16 @@ object CoreServiceManager {
     private var browserDialer: IDialerService? = null
     private var networkMonitor: NetworkMonitor? = null
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // Usage collection: the core keeps byte counters; every tick folds them into the persisted
+    // totals. delay() runs on the monotonic clock, so a sleeping phone is never woken for this.
+    private const val USAGE_INTERVAL_SCREEN_ON_MS = 5_000L
+    private const val USAGE_INTERVAL_SCREEN_OFF_MS = 60_000L
+    private val usageScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val usageLock = Any()
+    private var usageJob: Job? = null
+    @Volatile
+    private var screenInteractive = true
 
     @Volatile
     private var isReloading = false
@@ -178,9 +191,11 @@ object CoreServiceManager {
         }
 
         if (!isReload) {
+            MmkvManager.resetTrafficUsageSession()
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
         }
-        NotificationManager.startSpeedNotification()
+        screenInteractive = (service.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive ?: true
+        startUsageCollector()
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core started successfully")
     }
 
@@ -197,12 +212,18 @@ object CoreServiceManager {
         networkMonitor = null
         currentVpnInterface = null
 
+        stopUsageCollector()
         if (isRunning()) {
             CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    coreController.stopLoop()
-                } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to stop V2Ray loop", e)
+                // Holding usageLock keeps a late collector tick from querying a stopping core;
+                // the last counters are folded in while the stats manager still exists.
+                synchronized(usageLock) {
+                    collectTrafficUsage()
+                    try {
+                        coreController.stopLoop()
+                    } catch (e: Exception) {
+                        LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to stop V2Ray loop", e)
+                    }
                 }
             }
         }
@@ -264,7 +285,11 @@ object CoreServiceManager {
             connectionTestScope.coroutineContext.cancelChildren()
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload start...")
 
-            coreController.stopLoop()
+            stopUsageCollector()
+            synchronized(usageLock) {
+                collectTrafficUsage()
+                coreController.stopLoop()
+            }
             launchCore(service, tunFd, isReload = true)
 
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload finished")
@@ -309,6 +334,47 @@ object CoreServiceManager {
         }
 //        LogUtil.d(AppConfig.TAG, "Queried outbound traffic stats: $result")
         return result
+    }
+
+    /**
+     * Starts the periodic usage collector for the running core. Idempotent.
+     */
+    private fun startUsageCollector() {
+        if (usageJob?.isActive == true) return
+        usageJob = usageScope.launch {
+            while (isActive) {
+                delay(if (screenInteractive) USAGE_INTERVAL_SCREEN_ON_MS else USAGE_INTERVAL_SCREEN_OFF_MS)
+                collectTrafficUsage()
+            }
+        }
+    }
+
+    private fun stopUsageCollector() {
+        usageJob?.cancel()
+        usageJob = null
+    }
+
+    /**
+     * Reads (and thereby resets) the core's outbound counters and adds the proxied bytes to the
+     * persisted usage. Direct and blocked traffic never reach the server, so they are not counted.
+     */
+    private fun collectTrafficUsage() {
+        synchronized(usageLock) {
+            try {
+                var up = 0L
+                var down = 0L
+                queryAllOutboundTrafficStats().forEach { stat ->
+                    if (stat.tag == AppConfig.TAG_DIRECT || stat.tag == AppConfig.TAG_BLOCKED) return@forEach
+                    when (stat.direction) {
+                        AppConfig.UPLINK -> up += stat.value
+                        AppConfig.DOWNLINK -> down += stat.value
+                    }
+                }
+                MmkvManager.addTrafficUsage(up, down)
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to collect traffic usage", e)
+            }
+        }
     }
 
     /**
@@ -526,12 +592,12 @@ object CoreServiceManager {
             when (intent?.action) {
                 Intent.ACTION_SCREEN_OFF -> {
                     LogUtil.i(AppConfig.TAG, "StartCore-Manager: Screen off")
-                    NotificationManager.stopSpeedNotification()
+                    screenInteractive = false
                 }
 
                 Intent.ACTION_SCREEN_ON -> {
                     LogUtil.i(AppConfig.TAG, "StartCore-Manager: Screen on")
-                    NotificationManager.startSpeedNotification()
+                    screenInteractive = true
                 }
             }
         }

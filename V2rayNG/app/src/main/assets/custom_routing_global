@@ -1,26 +1,26 @@
 [
   {
-    "remarks": "阻断udp443",
+    "remarks": "Block QUIC (UDP 443) so apps fall back to TCP",
     "outboundTag": "block",
     "port": "443",
     "network": "udp"
   },
   {
-    "remarks": "绕过局域网IP",
+    "remarks": "Bypass local network IPs",
     "outboundTag": "direct",
     "ip": [
       "geoip:private"
     ]
   },
   {
-    "remarks": "绕过局域网域名",
+    "remarks": "Bypass local network domains",
     "outboundTag": "direct",
     "domain": [
       "geosite:private"
     ]
   },
   {
-    "remarks": "最终代理",
+    "remarks": "Send everything else through the server",
     "port": "0-65535",
     "outboundTag": "proxy"
   }

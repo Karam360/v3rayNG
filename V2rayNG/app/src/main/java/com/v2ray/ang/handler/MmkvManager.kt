@@ -24,6 +24,7 @@ import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.dto.entities.ServerAffiliationInfo
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
+import com.v2ray.ang.dto.entities.TrafficUsage
 import com.v2ray.ang.dto.entities.WebDavConfig
 import com.v2ray.ang.extension.moveGuid
 import com.v2ray.ang.util.JsonUtil
@@ -45,6 +46,12 @@ object MmkvManager {
     private const val ID_SUB = "SUB"
     private const val ID_ASSET = "ASSET"
     private const val ID_SETTING = "SETTING"
+    private const val ID_USAGE = "USAGE"
+    private const val KEY_USAGE_TOTAL_UP = "TOTAL_UP"
+    private const val KEY_USAGE_TOTAL_DOWN = "TOTAL_DOWN"
+    private const val KEY_USAGE_SINCE = "SINCE"
+    private const val KEY_USAGE_SESSION_UP = "SESSION_UP"
+    private const val KEY_USAGE_SESSION_DOWN = "SESSION_DOWN"
     private const val KEY_SELECTED_SERVER = "SELECTED_SERVER"
     private const val KEY_ANG_CONFIGS = "ANG_CONFIGS"
     private const val KEY_SUB_SERVER_PREFIX = "SUB_SERVERS_"
@@ -76,6 +83,9 @@ object MmkvManager {
     private val subStorage by lazy { MMKV.mmkvWithID(ID_SUB, MMKV.MULTI_PROCESS_MODE) }
     private val assetStorage by lazy { MMKV.mmkvWithID(ID_ASSET, MMKV.MULTI_PROCESS_MODE) }
     private val settingsStorage by lazy { MMKV.mmkvWithID(ID_SETTING, MMKV.MULTI_PROCESS_MODE) }
+
+    // Written by the core process, read and reset by the UI process.
+    private val usageStorage by lazy { MMKV.mmkvWithID(ID_USAGE, MMKV.MULTI_PROCESS_MODE) }
 
     private inline fun <T> withProfileIndexLock(block: () -> T): T {
         return synchronized(mainStorage) {
@@ -1058,6 +1068,72 @@ object MmkvManager {
                 }
         }
         return state
+    }
+
+    //endregion
+
+    //region traffic usage
+
+    /**
+     * Runs [block] while holding MMKV's cross-process lock on the usage file, so an increment
+     * from the core process and a reset from the UI process cannot interleave.
+     */
+    private inline fun <T> withUsageLock(block: MMKV.() -> T): T {
+        val storage = usageStorage
+        storage.lock()
+        try {
+            return storage.block()
+        } finally {
+            storage.unlock()
+        }
+    }
+
+    /**
+     * Adds proxied bytes to both the persistent totals and the current session.
+     */
+    fun addTrafficUsage(up: Long, down: Long) {
+        if (up <= 0L && down <= 0L) return
+        withUsageLock {
+            if (!containsKey(KEY_USAGE_SINCE)) encode(KEY_USAGE_SINCE, System.currentTimeMillis())
+            encode(KEY_USAGE_TOTAL_UP, decodeLong(KEY_USAGE_TOTAL_UP, 0L) + up.coerceAtLeast(0L))
+            encode(KEY_USAGE_TOTAL_DOWN, decodeLong(KEY_USAGE_TOTAL_DOWN, 0L) + down.coerceAtLeast(0L))
+            encode(KEY_USAGE_SESSION_UP, decodeLong(KEY_USAGE_SESSION_UP, 0L) + up.coerceAtLeast(0L))
+            encode(KEY_USAGE_SESSION_DOWN, decodeLong(KEY_USAGE_SESSION_DOWN, 0L) + down.coerceAtLeast(0L))
+        }
+    }
+
+    /**
+     * Reads the current usage counters.
+     */
+    fun getTrafficUsage(): TrafficUsage = withUsageLock {
+        TrafficUsage(
+            totalUp = decodeLong(KEY_USAGE_TOTAL_UP, 0L),
+            totalDown = decodeLong(KEY_USAGE_TOTAL_DOWN, 0L),
+            sinceMillis = decodeLong(KEY_USAGE_SINCE, 0L),
+            sessionUp = decodeLong(KEY_USAGE_SESSION_UP, 0L),
+            sessionDown = decodeLong(KEY_USAGE_SESSION_DOWN, 0L),
+        )
+    }
+
+    /**
+     * Clears the persistent totals. Only the user's explicit reset calls this.
+     */
+    fun resetTrafficUsageTotals() {
+        withUsageLock {
+            encode(KEY_USAGE_TOTAL_UP, 0L)
+            encode(KEY_USAGE_TOTAL_DOWN, 0L)
+            encode(KEY_USAGE_SINCE, System.currentTimeMillis())
+        }
+    }
+
+    /**
+     * Starts a new session counter; called when the core starts.
+     */
+    fun resetTrafficUsageSession() {
+        withUsageLock {
+            encode(KEY_USAGE_SESSION_UP, 0L)
+            encode(KEY_USAGE_SESSION_DOWN, 0L)
+        }
     }
 
     //endregion
